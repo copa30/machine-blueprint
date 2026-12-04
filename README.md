@@ -8,7 +8,10 @@ Skill reutilizável, em português do Brasil, que ensina um agente de código a 
 Arquivos:
 
 - `skills/machine-blueprint/SKILL.md`: instruções do agente, no formato aberto Agent Skills (frontmatter com `name` e `description`).
-- `skills/machine-blueprint/exemplo-britador.md`: modelo parametrizado, exemplo preenchido do britador, checklist e lições de custo.
+- `skills/machine-blueprint/exemplo-britador.md`: modelo parametrizado, exemplo preenchido do britador, checklist e lições.
+- `skills/machine-blueprint/referencia-mecanismo.md`: o contrato do arquivo de mecanismo (campos, `pose()`, fases, callouts).
+- `skills/machine-blueprint/scripts/preflight.sh`: confere Python, Playwright, ffmpeg e o inkworks antes de começar.
+- `skills/machine-blueprint/britador/`: o britador de mandíbulas completo e funcional (mecanismo `crusher.js`, planos de clipe, ajustes ao kit em forma de patch e o resumo técnico tirado do código).
 
 Ao instalar, a pasta da skill deve se chamar `machine-blueprint`, para bater com o campo `name` do `SKILL.md`.
 
@@ -16,7 +19,7 @@ Ao instalar, a pasta da skill deve se chamar `machine-blueprint`, para bater com
 
 O motor desta prancha é o [inkworks-skill](https://github.com/Moh4696/inkworks-skill), licença MIT, Copyright (c) 2026 exploraX, autor [Moh4696](https://github.com/Moh4696). O README e o `LICENSE` oficiais estão no repositório. Esta receita não substitui esse software e não deve ser distribuída como se fosse o inkworks.
 
-Para gerar uma prancha, instale também o inkworks (`npx skills add Moh4696/inkworks-skill`, ou o caminho de plugin / `install.sh` descrito no README dele) e mantenha o aviso de copyright e a licença MIT em qualquer cópia do kit.
+Versão testada do inkworks: 1.1.0, commit `8769b7d4191088a94448294d7bd28ae84d34906c`. Para gerar uma prancha, instale também o inkworks (`npx skills add Moh4696/inkworks-skill`, ou o caminho de plugin / `install.sh` descrito no README dele) e mantenha o aviso de copyright e a licença MIT em qualquer cópia do kit.
 
 ## Instalação
 
@@ -46,24 +49,23 @@ Fonte: [Extend Claude with skills](https://code.claude.com/docs/en/skills). A do
 
 ### Muse Code
 
-O Muse Code (agente de código da Meta, documentação em [Skills](https://meta-models.github.io/muse-code-sdk/next/guides/extend/skills/) e [Extending and automating](https://dev.meta.ai/docs/muse-code/extending)) aceita o mesmo formato `SKILL.md`. Conferido na documentação do Muse Code 1.3.0.
+O Muse Code (agente de código da Meta, no terminal; documentação em [Muse Code](https://dev.meta.ai/docs/muse-code) e [Skills](https://meta-models.github.io/muse-code-sdk/next/guides/extend/skills/)) aceita o mesmo formato `SKILL.md`. Um agente Muse leu esta skill e produziu um plano coerente com ela, mas a máquina nunca foi montada de ponta a ponta no Muse; não afirme isso antes de testar.
 
-Num projeto (caminho recomendado): `.agents/skills/machine-blueprint/SKILL.md`. O Muse Code também varre `.claude/skills/` e `.codex/skills/` no repositório. Skills de projeto só carregam depois que a área de trabalho é considerada confiável.
+No terminal, num projeto (caminho recomendado): `.agents/skills/machine-blueprint/SKILL.md`. O Muse Code também varre `.claude/skills/` e `.codex/skills/` no repositório. Skills de projeto só carregam depois que a área de trabalho é considerada confiável.
 
-Para todos os projetos:
+No terminal, para todos os projetos:
 
 - `~/.config/muse/skills/machine-blueprint/` (ou `$XDG_CONFIG_HOME/muse/skills/`), destino de `muse skills install --scope user`
 - `~/.agents/skills/machine-blueprint/`
-- por padrão, também `~/.claude/skills/` e as skills pessoais do Codex
-
-Comando oficial para validar e instalar no escopo do usuário:
 
 ```bash
 muse skills validate ./skills/machine-blueprint
 muse skills install ./skills/machine-blueprint --scope user
 ```
 
-Há outro produto da Meta chamado só de Muse (assistente pessoal). Nas páginas públicas consultadas não há um modo documentado de importar `SKILL.md`; isso não foi confirmado como suportado. Se "Muse" no seu caso for o Muse Code, a instalação acima vale. Se for o aplicativo pessoal, não afirme que esta pasta carrega sozinha.
+Num Muse que roda dentro de um chat (ambiente do chat, não o terminal), o relato de um teste foi que a pasta de skills fica em `~/workspace/custom-skills/machine-blueprint/`. Esse caminho é diferente do do terminal e não está na documentação pública; confira no próprio agente.
+
+**O inkworks precisa estar ao lado.** A skill não funciona sozinha: instale o inkworks na mesma pasta de skills (`npx skills add Moh4696/inkworks-skill` ou copie `skills/inkworks` de [Moh4696/inkworks-skill](https://github.com/Moh4696/inkworks-skill)) e comece uma nova sessão. Rode `bash scripts/preflight.sh` (dentro da pasta da skill) para conferir o ambiente antes de pedir uma máquina.
 
 ### Outras ferramentas que leem SKILL.md
 

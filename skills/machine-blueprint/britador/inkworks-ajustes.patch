@@ -1,0 +1,181 @@
+diff -u -r a/css/sheet.css b/css/sheet.css
+--- a/css/sheet.css	2026-12-04 18:13:29.379712725 -0300
++++ b/css/sheet.css	2026-12-04 18:13:29.379712725 -0300
+@@ -316,6 +316,12 @@
+ .chip b { font-weight: 500; color: var(--accent, var(--ink)); }
+ .fig-title { text-align: right; }
+ .fig-title h1 { font-size: 27px; margin: 0 0 8px; }
++.fig-sub { margin: -4px 0 8px; font: 400 13px/1.35 var(--sans); color: var(--ink-2); }
++body[data-mechanism="cerebro"] .callout { white-space: normal; align-items: flex-start; }
++body[data-mechanism="cerebro"] .callout .nm { white-space: normal; max-width: 210px; line-height: 1.28; }
++@media (min-width: 1100px) {
++  body[data-mechanism="cerebro"] .callout .nm { max-width: 390px; }
++}
+ .fig-foot { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+ .fig-foot .transport { margin: 0; gap: 6px; }
+ .fig-foot .tbtn { width: 34px; height: 34px; }
+diff -u -r a/js/sheet.js b/js/sheet.js
+--- a/js/sheet.js	2026-12-04 18:13:29.383712797 -0300
++++ b/js/sheet.js	2026-12-04 18:13:29.383712797 -0300
+@@ -76,7 +76,7 @@
+   function setPlaying(p) {
+     state.playing = p;
+     playBtn.classList.toggle('paused', !p);
+-    playBtn.setAttribute('aria-label', p ? 'Pause' : 'Play');
++    playBtn.setAttribute('aria-label', p ? 'Pausa' : 'Reproduzir');
+   }
+   setPlaying(state.playing);
+   playBtn.addEventListener('click', () => { state.tween = null; setPlaying(!state.playing); });
+@@ -137,7 +137,7 @@
+   document.querySelectorAll('#slowSeg button').forEach((b) => b.addEventListener('click', () => {
+     state.slow = +b.dataset.s;
+     document.querySelectorAll('#slowSeg button').forEach((x) => x.classList.toggle('on', x === b));
+-    const sv = $('slowVal'); if (sv) sv.textContent = `${speedLabel(state.slow)} speed`;
++    const sv = $('slowVal'); if (sv) sv.textContent = `câmera ${speedLabel(state.slow)}`;
+   }));
+ 
+   (mech.actions || []).forEach((a, k) => {
+@@ -192,8 +192,8 @@
+     });
+     const st = $('statusSpeed');
+     if (st) {
+-      st.textContent = `Shown at ${speedLabel(state.slow)} speed`;
+-      $('statusPlay').textContent = state.tween ? 'stepping' : state.scrubbing ? 'scrubbing' : state.playing ? 'running' : 'paused';
++      st.textContent = `Em câmera ${speedLabel(state.slow)}`;
++      $('statusPlay').textContent = state.tween ? 'passo' : state.scrubbing ? 'arraste' : state.playing ? 'girando' : 'pausado';
+     }
+   }
+ 
+@@ -601,16 +601,16 @@
+    ========================================================================= */
+ function buildDom(mech, figure) {
+   const m = mech.meta, P = mech.phases, N = mech.instances.count;
+-  const layerBtns = [...(mech.layers || []), { key: 'callouts', label: 'Labels', on: true }, { key: 'orbit', label: 'Orbit', on: false }]
++  const layerBtns = [...(mech.layers || []), { key: 'callouts', label: 'Balões', on: true }, { key: 'orbit', label: 'Órbita', on: false }]
+     .map((l) => `<button class="tog${l.on !== false ? ' on' : ''}" data-layer="${l.key}" aria-pressed="${l.on !== false}">${esc(l.label)}</button>`).join('');
+   const speeds = mech.speeds.map((s) => `<button data-s="${s}"${s === (mech.speed ?? mech.speeds[1] ?? mech.speeds[0]) ? ' class="on"' : ''}>${speedLabel(s)}</button>`).join('');
+   const focusSeg = N > 1
+     ? `<div class="seg seg-mini" id="focusSeg" role="group" aria-label="Follow ${esc(mech.instances.label.toLowerCase())}">${Array.from({ length: N }, (_, i) => `<button data-c="${i}"${i ? '' : ' class="on"'}>${i + 1}</button>`).join('')}</div>`
+     : '';
+   const transport = `<div class="transport">
+-      <button class="tbtn" id="prevBtn" title="Back one phase" aria-label="Back one phase">${ICON.prev}</button>
+-      <button class="tbtn play" id="playBtn" aria-label="Pause">${ICON.pause}${ICON.play}</button>
+-      <button class="tbtn" id="nextBtn" title="Forward one phase" aria-label="Forward one phase">${ICON.next}</button>
++      <button class="tbtn" id="prevBtn" title="Fase anterior" aria-label="Fase anterior">${ICON.prev}</button>
++      <button class="tbtn play" id="playBtn" aria-label="Pausa">${ICON.pause}${ICON.play}</button>
++      <button class="tbtn" id="nextBtn" title="Próxima fase" aria-label="Próxima fase">${ICON.next}</button>
+     </div>`;
+   const D = mech.driver;
+   const actions = (mech.actions || []).map((a, k) => `<button class="act" id="act${k}" type="button">${esc(a.label)}</button>`).join('');
+@@ -623,10 +623,10 @@
+       <main class="fig">
+         <header class="fig-head">
+           <div class="status">
+-            <div><b id="statusSpeed">Shown at ${speedLabel(mech.speed ?? mech.speeds[0])} speed</b> &middot; <span id="statusPlay">running</span></div>
++            <div><b id="statusSpeed">Em câmera ${speedLabel(mech.speed ?? mech.speeds[0])}</b> &middot; <span id="statusPlay">girando</span></div>
+             <div class="chip"><span>${esc(N > 1 ? `${mech.instances.short} ` : '')}</span>${N > 1 ? '<span id="chipInst">1</span> &middot; ' : ''}<b id="chipPhase">${esc(P[0].name)}</b></div>
+           </div>
+-          <div class="fig-title"><h1>${m.title}</h1><div class="toggles" role="group" aria-label="Layers">${layerBtns}</div></div>
++          <div class="fig-title"><h1>${m.title}</h1>${m.subtitle ? `<p class="fig-sub">${esc(m.subtitle)}</p>` : ''}<div class="toggles" role="group" aria-label="Layers">${layerBtns}</div></div>
+         </header>
+         <footer class="fig-foot">
+           ${transport}
+@@ -634,7 +634,7 @@
+           <div class="ctrl ctrl-inline"><label for="drive">${esc(D.inputLabel)}</label><input type="range" id="drive" min="0" max="100"><span id="driveVal"></span></div>
+           ${actions ? `<div class="acts">${actions}</div>` : ''}
+           ${focusSeg}
+-          <span class="orbit-hint">Drag to orbit</span>
++          <span class="orbit-hint">Arraste para orbitar</span>
+         </footer>
+       </main>`);
+     return;
+@@ -650,7 +650,7 @@
+     <main class="layout">
+       <header class="topbar">
+         <div class="fig-tag"><b>${esc(m.fig)}</b><span>${esc(m.caption)}</span></div>
+-        <div class="toggles" role="group" aria-label="Layers"><span class="lbl">Show</span>${layerBtns}</div>
++        <div class="toggles" role="group" aria-label="Camadas"><span class="lbl">Ver</span>${layerBtns}</div>
+       </header>
+       <section class="masthead"><h1>${m.title}</h1><p class="lede">${esc(m.lede)}</p></section>
+       <section class="block phase-panel" aria-live="polite">
+@@ -666,7 +666,7 @@
+         <dl class="readout" id="readout"></dl>
+       </section>
+       <section class="block instr-panel">
+-        <div class="block-head"><span class="ph-n">B</span><span>Instruments</span></div>
++        <div class="block-head"><span class="ph-n">B</span><span>Instrumentos</span></div>
+         ${mech.gauge ? `<div class="gauge-wrap"><svg class="gauge" id="gauge" viewBox="0 0 200 150"></svg><div class="gauge-read"><b id="gaugeVal"></b><span>${esc(mech.gauge.unit)}</span></div></div>` : ''}
+         <div class="ctrl">
+           <div class="ctrl-row"><label for="drive">${esc(D.inputLabel)}</label><span id="driveVal"></span></div>
+@@ -674,17 +674,17 @@
+           ${D.inputHint ? `<p class="hint">${esc(D.inputHint)}</p>` : ''}
+         </div>
+         <div class="ctrl">
+-          <div class="ctrl-row"><label>Slow motion</label><span id="slowVal">${speedLabel(mech.speed ?? mech.speeds[0])} speed</span></div>
++          <div class="ctrl-row"><label>Câmera lenta</label><span id="slowVal">câmera ${speedLabel(mech.speed ?? mech.speeds[0])}</span></div>
+           <div class="seg seg-wide" id="slowSeg">${speeds}</div>
+         </div>
+         ${mech.plot ? `<div class="plot-box"><div class="plot-head"><span>${esc(mech.plot.label)}</span>${N > 1 ? `<span class="plot-sub">${esc(mech.instances.short.toLowerCase())} <b id="plotInst">1</b></span>` : ''}</div><canvas id="plot" width="560" height="300"></canvas></div>` : ''}
+         ${actions ? transport.replace('</div>', `<span class="acts">${actions}</span></div>`) : transport}
+         <div class="title-block" aria-label="Drawing information">
+-          <div class="tb-main"><span>Title</span><b>${esc(m.titleBlock.title)}</b></div>
++          <div class="tb-main"><span>Título</span><b>${esc(m.titleBlock.title)}</b></div>
+           <div class="tb-grid">
+-            <div><span>Dwg no.</span><b>${esc(m.titleBlock.dwg)}</b></div>
+-            <div><span>Scale</span><b>${esc(m.titleBlock.scale || 'NTS')}</b></div>
+-            <div><span>Sheet</span><b>1 / 1</b></div>
++            <div><span>Desenho</span><b>${esc(m.titleBlock.dwg)}</b></div>
++            <div><span>Escala</span><b>${esc(m.titleBlock.scale || 'NTS')}</b></div>
++            <div><span>Folha</span><b>1 / 1</b></div>
+           </div>
+         </div>
+       </section>
+diff -u -r a/tools/record.py b/tools/record.py
+--- a/tools/record.py	2026-12-04 18:13:29.383712797 -0300
++++ b/tools/record.py	2026-12-04 18:13:29.387712869 -0300
+@@ -20,6 +20,7 @@
+ 
+ FPS = 60
+ W, H, SCALE = 1600, 900, 1.2
++OUT_W, OUT_H = 1920, 1080
+ 
+ CLOCK = """
+ (() => {
+@@ -157,11 +158,19 @@
+     ap.add_argument("--plan", required=True, help="choreography file with build(rects, Script, centre)")
+     ap.add_argument("--url", default="http://localhost:9081/")
+     ap.add_argument("--crf", type=int, default=16)
++    ap.add_argument("--viewport", default="1600x900", help="CSS px, e.g. 1600x900 or 900x1600")
++    ap.add_argument("--dpr", type=float, default=1.2, help="device scale factor")
++    ap.add_argument("--out-size", default="1920x1080", help="encoded frame size, e.g. 1080x1920")
++    ap.add_argument("--browser", choices=["webkit", "chromium"], default="webkit")
+     ap.add_argument("--frames-every", type=int, default=0, help="only save every Nth frame as PNG (quick check)")
+     ap.add_argument("--max-seconds", type=float, default=180)
+     ap.add_argument("--log", default="", help="write per-frame state [rate, input, theta, slow, playing] as JSON (sound tracks)")
+     ap.add_argument("--dry", action="store_true", help="no screenshots, just run the timeline (use with --log)")
+     args = ap.parse_args()
++    global W, H, SCALE, OUT_W, OUT_H
++    W, H = (int(v) for v in args.viewport.lower().split("x"))
++    OUT_W, OUT_H = (int(v) for v in args.out_size.lower().split("x"))
++    SCALE = args.dpr
+     plan = load_plan(args.plan)
+ 
+     ff = None
+@@ -173,12 +182,15 @@
+         os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+         ff = subprocess.Popen([
+             "ffmpeg", "-v", "error", "-y", "-f", "image2pipe", "-framerate", str(FPS), "-c:v", "png", "-i", "-",
+-            "-vf", "scale=1920:1080:flags=lanczos", "-c:v", "libx264", "-preset", "slow", "-crf", str(args.crf),
++            "-vf", f"scale={OUT_W}:{OUT_H}:flags=lanczos", "-c:v", "libx264", "-preset", "slow", "-crf", str(args.crf),
+             "-pix_fmt", "yuv420p", "-profile:v", "high", "-level", "4.2", "-r", str(FPS), "-movflags", "+faststart", args.out,
+         ], stdin=subprocess.PIPE)
+ 
+     with sync_playwright() as p:
+-        browser = p.webkit.launch()
++        if args.browser == "chromium":
++            browser = p.chromium.launch(args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"])
++        else:
++            browser = p.webkit.launch()
+         page = browser.new_page(viewport={"width": W, "height": H}, device_scale_factor=SCALE)
+         errors = []
+         page.on("pageerror", lambda e: errors.append(str(e)))

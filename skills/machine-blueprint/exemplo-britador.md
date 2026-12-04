@@ -2,7 +2,7 @@
 
 Use este arquivo de dois jeitos. Primeiro, copie o modelo em branco e preencha para a máquina nova. Depois, consulte o britador já feito para ver o nível de detalhe que a prancha precisa ter.
 
-Os textos do britador abaixo foram transcritos das folhas e dos clipes prontos (artefatos do agente `bc-78b705e3-d511-5eb0-86de-07f0e508286d`: `britador-folha.png`, `britador-detalhe.png`, `britador-baloes.png`, `britador-ciclo.mp4` e `britador-vertical.mp4`). Não é o prompt original de 02/12/2026 colado na íntegra: essa mensagem não pôde ser relida a partir desta sessão. Também não houve acesso ao arquivo JavaScript do mecanismo, só aos artefatos visuais. Trate números de folga, ângulo e rotação como valores daquele modelo, não como dados de uma usina real, e peça conferência numa fonte técnica antes de usar em treinamento ou publicação.
+Os textos do britador abaixo foram transcritos das folhas e dos clipes prontos. O mecanismo real (fórmulas, ângulos das fases, comandos de gravação) está na pasta `britador/`: leia `britador/MECANISMO.md` e `britador/crusher.js`. Trate números de folga, ângulo e rotação como valores daquele modelo didático, não como dados de uma usina real, e peça conferência numa fonte técnica antes de usar em treinamento ou publicação.
 
 ## Modelo em branco
 
@@ -114,13 +114,15 @@ Fonte dos textos: transcrição da própria prancha. Funções, siglas
 antes de publicar ou usar em treinamento.
 ```
 
-Ângulos exatos de troca de fase e a fórmula da abertura não estão neste arquivo, porque o código do mecanismo não estava no store visível (só os artefatos). Se for reproduzir o britador à risca, leia o arquivo do mecanismo no projeto original.
+Os ângulos exatos de troca de fase e a fórmula da abertura estão em `britador/MECANISMO.md`: as fases começam em 0°, 37°, 85° e 261°, a abertura na descarga vai de 120 mm a 210 mm (curso de 90 mm) e o mínimo cai em 157° do ciclo. Os textos das fases acima continuam sem fonte técnica externa.
 
 ## Checklist de verificação
 
 Marque tudo isto antes de entregar:
 
 - [ ] A máquina tem ciclo mecânico e um único ângulo conduz toda a cena.
+- [ ] `scripts/preflight.sh` passou antes de começar.
+- [ ] O layout e o formato do clipe foram definidos antes do código.
 - [ ] O projeto nasceu do kit inkworks (`new_project.py` + `starter.js` ou exemplo próximo), não de um visual inventado.
 - [ ] Layout `sheet` e `figure` abrem (`?layout=`).
 - [ ] Pausar, avançar fase e arrastar o gráfico do ciclo funcionam e batem com o mesmo ângulo.
@@ -148,14 +150,14 @@ O que funcionou no britador:
 O que falhou no cérebro (pasta e artefatos `cerebro-*` no mesmo store; não alterar esses arquivos):
 
 - Forma orgânica não se traduz bem em primitivas do kit. A folha parece um conjunto de blobs: hemisférios lisos, cerebelo como pilha de discos, tronco pendurado com um vão, quase nenhum sulco.
-- O custo foi alto para um resultado fraco: o uso semanal medido naquele teste foi de 25,5% para 35,7%, cerca de 10 pontos. Esse limite é compartilhado com outros apps, então o número pode incluir outro uso no período, mas quase tudo foi o cérebro.
+- O custo de uso foi alto para um resultado fraco, e o agente fez até uma rodada extra de ajuste sem melhorar a forma.
 - Conclusão prática: não gastar outra leva de uso tentando anatomia neste motor. Reservar o esforço para a próxima máquina de ciclo, e limitar retrabalho a uma rodada.
 
 Como não estourar o consumo:
 
 - Uma máquina nova por vez, com o modelo deste arquivo já preenchido, para o agente não ficar explorando no escuro.
 - Não pedir "refazer do zero" depois da primeira entrega.
-- Reaproveitar o projeto do britador como base de estrutura (mesmo kit, mesmo fluxo de gravação), trocando geometria e textos, em vez de reinstalar e redescobrir o inkworks a cada máquina.
+- Reaproveitar o projeto do `britador/` como base de estrutura (mesmo kit, mesmo fluxo de gravação), trocando geometria e textos, em vez de redescobrir o inkworks a cada máquina.
 - Não rodar render nem gravação só para "ver como fica" quando a tarefa for só escrever ou revisar texto.
 
 O inkworks permanece o motor. Esta receita só documenta o recorte que deu certo e o que deve ser evitado.
