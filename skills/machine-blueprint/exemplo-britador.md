@@ -13,6 +13,8 @@ Máquina:
 Público (quem vai ler a prancha):
 Variável motora (um único ângulo ou curso):
 Unidades repetidas (se houver, e o defasamento):
+Elemento de referência (só se o processo for contínuo ou as fases se sobrepuserem: uma bola, um bloco, um volume de fluido):
+Fluxos contínuos (descarga, alimentação: viram `kit.stream`, não fase):
 Layout inicial do projeto (figure ou sheet):
 O que o leitor controla (slider, avançar fase, órbita, ligar/desligar partes):
 
@@ -30,7 +32,7 @@ Fases de um ciclo (nome, apelido de uma palavra, duas ou três frases: o que se 
 Título da prancha:
 Chapéu / subtítulo:
 Texto de abertura (o que a máquina faz, e se o curso foi exagerado):
-Leituras ao vivo (3 a 5):
+Leituras ao vivo (3 a 4; veja o limite do painel no SKILL.md):
 Gráfico do ciclo (o que o eixo X e o traço significam):
 Aviso de simplificação (curso, escala, valores arredondados):
 Fonte dos textos técnicos (o que já foi conferido e o que falta conferir):
@@ -101,6 +103,7 @@ Texto sob o gráfico: Arraste para percorrer uma volta. O traço marca a
 abertura fechada, quando a folga na descarga é mínima.
 
 Leituras ao vivo: Eixo (°), Descarga (mm), Boca (mm), Mordida (°), Mandíbula (fechando / abrindo).
+(São 5. A 5ª, Mandíbula, ficou fora do painel num still de 1440x900 na fase Britagem. Numa máquina nova, use no máximo 4.)
 Gráfico auxiliar: Abertura na descarga × ângulo do eixo.
 Gauge: rotações do eixo, em rpm. Na folha pronta havia o texto
 "Giro do eixo excêntrico. Um britador deste porte fica perto de 200 rpm."
@@ -121,18 +124,22 @@ Os ângulos exatos de troca de fase e a fórmula da abertura estão em `britador
 Marque tudo isto antes de entregar:
 
 - [ ] A máquina tem ciclo mecânico e um único ângulo conduz toda a cena.
-- [ ] `scripts/preflight.sh` passou antes de começar.
+- [ ] `scripts/preflight.sh` passou antes de começar (ele abre um navegador de verdade; sem isso não vale).
 - [ ] O layout e o formato do clipe foram definidos antes do código.
 - [ ] O projeto nasceu do kit inkworks (`new_project.py` + `starter.js` ou exemplo próximo), não de um visual inventado.
 - [ ] Layout `sheet` e `figure` abrem (`?layout=`).
 - [ ] Pausar, avançar fase e arrastar o gráfico do ciclo funcionam e batem com o mesmo ângulo.
 - [ ] Callouts numerados em pt-BR, 8 a 14, sem sobreposição feia no enquadramento padrão.
+- [ ] No máximo 4 leituras ao vivo e lede curto, conferidos nos stills de 1440x900 e 1280x720 (a 5ª leitura some ou fica cortada).
+- [ ] Se o processo é contínuo ou tem fases sobrepostas: fases derivadas de um elemento de referência, sequência declarada como didática na prancha, fluxos com `kit.stream` e a fração real exibida, não a entrada do slider.
 - [ ] O interior do ciclo está visível (carcaça em linha oculta ou vidro, não casca opaca).
 - [ ] O curso ou o movimento foi exagerado o bastante para se ler no vídeo, e o texto da prancha diz isso.
 - [ ] Não há logotipo, marca ou nome de empresa, salvo pedido explícito.
 - [ ] `smoke.py` passou.
 - [ ] Stills e frames dos dois extremos do ciclo foram olhados (não só o frame inicial).
 - [ ] Se houve clipe: 1920x1080 e 1080x1920, cerca de 25 a 30 s, cursor desenhado, volta de câmera no fim, silencioso se ninguém pediu som.
+- [ ] Clipe para rede social: os 2 a 3 primeiros segundos mostram a máquina girando ou uma órbita lenta, sem clique de fase.
+- [ ] Ambiente isolado: navegador do ambiente via `INKWORKS_CHROMIUM`, `britador/inkworks-ambiente.patch` aplicado, nenhum bloqueio de download contornado, sem a flag `--hatch-validate-webgl-allowed-domains`, plano validado com `--frames-every` antes de gravar.
 - [ ] Textos de função e valores foram conferidos numa fonte, ou a entrega declara o que ainda falta conferir.
 - [ ] O README do projeto gerado credita o inkworks (MIT, exploraX / Moh4696, link do repositório).
 - [ ] No máximo uma rodada de ajuste visual depois da primeira entrega, e só se o usuário pediu.
@@ -152,6 +159,14 @@ O que falhou no cérebro (pasta e artefatos `cerebro-*` no mesmo store; não alt
 - Forma orgânica não se traduz bem em primitivas do kit. A folha parece um conjunto de blobs: hemisférios lisos, cerebelo como pilha de discos, tronco pendurado com um vão, quase nenhum sulco.
 - O custo de uso foi alto para um resultado fraco, e o agente fez até uma rodada extra de ajuste sem melhorar a forma.
 - Conclusão prática: não gastar outra leva de uso tentando anatomia neste motor. Reservar o esforço para a próxima máquina de ciclo, e limitar retrabalho a uma rodada.
+
+O que o teste do moinho de bolas no Muse mostrou (04/12/2026, relato do teste; o moinho não está neste repositório):
+
+- Com a skill v2, um agente do chat do Muse montou uma máquina nova do zero, o smoke passou nos dois layouts e três tamanhos e ele gravou um clipe de 26 s, mas precisou de patches locais: navegador do ambiente via `executable_path`, `file://`, fonte do Google offline, espera do fim do tween e as opções do `record.py`. Tudo isso está na v3 (`inkworks-ambiente.patch` e `preflight.sh`).
+- Moinho não tem fases sequenciais limpas: veja a seção de processo contínuo no `SKILL.md`.
+- O painel da folha não coube lede longo e 5 leituras; limite agora de 4 leituras.
+- O clipe abriu direto no painel e com um clique de fase que fez o tambor pular; o início de um clipe para rede social deve ser o gancho visual.
+- A gravação com renderização por software levou cerca de 33 minutos para 26 s de vídeo.
 
 Como não estourar o consumo:
 

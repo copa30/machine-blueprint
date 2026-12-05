@@ -1,0 +1,189 @@
+diff -urN -x __pycache__ a/tools/ambiente.py b/tools/ambiente.py
+--- a/tools/ambiente.py	1969-12-31 21:00:00.000000000 -0300
++++ b/tools/ambiente.py	2026-12-04 23:28:10.134321572 -0300
+@@ -0,0 +1,66 @@
++"""Ajustes para ambientes isolados (sandbox sem rede, navegador fornecido pelo ambiente).
++
++Usado por smoke.py, shoot.py e record.py. Vem do patch inkworks-ambiente.patch da skill
++machine-blueprint; nao faz parte do inkworks original (Moh4696, MIT).
++
++Variaveis de ambiente:
++  INKWORKS_CHROMIUM       caminho de um Chromium do proprio ambiente (vira executable_path).
++                          Com ela definida, o navegador usado e sempre o chromium.
++  INKWORKS_CHROMIUM_ARGS  flags extras do Chromium, separadas como num shell (opcional).
++                          Nao passe --hatch-validate-webgl-allowed-domains: o Chromium do
++                          Muse sai com erro 13.
++URLs file:// funcionam no chromium (a flag --allow-file-access-from-files e adicionada).
++"""
++import os, shlex, sys
++
++SWIFTSHADER = ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"]
++FONT_HOSTS = ("fonts.googleapis.com", "fonts.gstatic.com")
++
++
++def launch(p, browser, url=""):
++    """Abre o navegador pedido. Devolve o Browser do Playwright."""
++    exe = os.environ.get("INKWORKS_CHROMIUM", "").strip()
++    if exe and browser != "chromium":
++        print(f"INKWORKS_CHROMIUM definida: usando chromium em vez de {browser}", file=sys.stderr)
++        browser = "chromium"
++    if browser == "webkit":
++        return p.webkit.launch()
++    args = list(SWIFTSHADER)
++    if str(url).startswith("file:"):
++        args.append("--allow-file-access-from-files")
++    args += shlex.split(os.environ.get("INKWORKS_CHROMIUM_ARGS", ""))
++    kw = {"args": args}
++    if exe:
++        kw["executable_path"] = exe
++    return p.chromium.launch(**kw)
++
++
++def console_error(m):
++    """Texto de um erro de console, ou None se for ruido: so a falha de carga da fonte do Google
++    (sem rede) e ignorada. Qualquer outro erro continua contando."""
++    if m.type != "error":
++        return None
++    try:
++        loc = m.location or {}
++    except Exception:
++        loc = {}
++    if any(h in (loc.get("url") or "") for h in FONT_HOSTS):
++        return None
++    return m.text
++
++
++def wait_until(page, expr, timeout=20000):
++    """Espera uma expressao JS ficar verdadeira (a renderizacao em software e lenta).
++    Devolve True se ficou, False se estourou o tempo."""
++    try:
++        page.wait_for_function(expr, timeout=timeout, polling=50)
++        return True
++    except Exception:
++        return False
++
++
++def settle(page, timeout=60000):
++    """Espera o fim do tween de troca de fase (state.tween volta a null), em vez de um tempo fixo."""
++    ok = wait_until(page, "window.__sheet.state.tween === null || window.__sheet.state.tween === undefined", timeout)
++    page.wait_for_timeout(120)
++    return ok
+diff -urN -x __pycache__ a/tools/record.py b/tools/record.py
+--- a/tools/record.py	2026-12-04 23:27:48.105926415 -0300
++++ b/tools/record.py	2026-12-04 23:28:10.154321931 -0300
+@@ -17,6 +17,7 @@
+ """
+ import argparse, importlib.util, json, math, os, subprocess, sys, time
+ from playwright.sync_api import TimeoutError as PlaywrightTimeout, sync_playwright
++import ambiente
+ 
+ FPS = 60
+ W, H, SCALE = 1600, 900, 1.2
+@@ -187,14 +188,11 @@
+         ], stdin=subprocess.PIPE)
+ 
+     with sync_playwright() as p:
+-        if args.browser == "chromium":
+-            browser = p.chromium.launch(args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"])
+-        else:
+-            browser = p.webkit.launch()
++        browser = ambiente.launch(p, args.browser, args.url)
+         page = browser.new_page(viewport={"width": W, "height": H}, device_scale_factor=SCALE)
+         errors = []
+         page.on("pageerror", lambda e: errors.append(str(e)))
+-        page.on("console", lambda m: m.type == "error" and errors.append(m.text))
++        page.on("console", lambda m: ambiente.console_error(m) and errors.append(m.text))
+         page.add_init_script(CLOCK)
+         sep = "&" if "?" in args.url else "?"
+         page.goto(f"{args.url}{sep}rec={time.time()}", wait_until="networkidle")
+diff -urN -x __pycache__ a/tools/shoot.py b/tools/shoot.py
+--- a/tools/shoot.py	2026-12-04 23:27:48.105926415 -0300
++++ b/tools/shoot.py	2026-12-04 23:28:10.154321931 -0300
+@@ -8,6 +8,7 @@
+ """
+ import argparse
+ from playwright.sync_api import sync_playwright
++import ambiente
+ 
+ ap = argparse.ArgumentParser()
+ ap.add_argument("out")
+@@ -21,11 +22,11 @@
+ a = ap.parse_args()
+ 
+ with sync_playwright() as p:
+-    b = p.webkit.launch() if a.browser == "webkit" else p.chromium.launch(args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"])
++    b = ambiente.launch(p, a.browser, a.url)
+     pg = b.new_page(viewport={"width": a.w, "height": a.h}, device_scale_factor=a.scale)
+     errs = []
+     pg.on("pageerror", lambda e: errs.append(str(e)))
+-    pg.on("console", lambda m: m.type == "error" and errs.append(m.text))
++    pg.on("console", lambda m: ambiente.console_error(m) and errs.append(m.text))
+     pg.goto(a.url, wait_until="networkidle")
+     if a.js:
+         pg.evaluate(a.js)
+diff -urN -x __pycache__ a/tools/smoke.py b/tools/smoke.py
+--- a/tools/smoke.py	2026-12-04 23:27:48.105926415 -0300
++++ b/tools/smoke.py	2026-12-04 23:28:10.154321931 -0300
+@@ -7,6 +7,7 @@
+ """
+ import argparse, sys
+ from playwright.sync_api import sync_playwright
++import ambiente
+ 
+ ap = argparse.ArgumentParser()
+ ap.add_argument("--url", default="http://localhost:9081/")
+@@ -26,14 +27,14 @@
+ 
+ 
+ with sync_playwright() as p:
+-    b = p.webkit.launch() if a.browser == "webkit" else p.chromium.launch(args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"])
++    b = ambiente.launch(p, a.browser, a.url)
+     for layout in a.layouts.split(","):
+         for size in a.sizes.split(","):
+             w, h = map(int, size.split("x"))
+             pg = b.new_page(viewport={"width": w, "height": h})
+             errs = []
+             pg.on("pageerror", lambda e: errs.append(str(e)))
+-            pg.on("console", lambda m: m.type == "error" and errs.append(m.text))
++            pg.on("console", lambda m: ambiente.console_error(m) and errs.append(m.text))
+             sep = "&" if "?" in a.url else "?"
+             pg.goto(f"{a.url}{sep}layout={layout}", wait_until="networkidle")
+             pg.wait_for_function("window.__sheet !== undefined", timeout=20000)
+@@ -41,22 +42,23 @@
+             print(f"[{layout} {size}]")
+             ev = pg.evaluate
+ 
+-            t0 = ev(f"{S}.theta"); pg.wait_for_timeout(500)
++            t0 = ev(f"{S}.theta")
++            ambiente.wait_until(pg, f"{S}.theta !== {t0}", 15000)
+             check("plays", ev(f"{S}.theta") != t0)
+ 
+             pg.click("#playBtn"); pg.wait_for_timeout(100)
+             check("pause", ev(f"{S}.playing") is False)
+             ph0 = ev("(() => { const s = window.__sheet; return s.api.phaseOf(s.state.phi[s.state.focus]); })()")
+-            pg.click("#nextBtn"); pg.wait_for_timeout(1500)
++            pg.click("#nextBtn"); ambiente.settle(pg)
+             ph1 = ev("(() => { const s = window.__sheet; return s.api.phaseOf(s.state.phi[s.state.focus]); })()")
+             n = ev("window.__sheet.mech.phases.length")
+             check("next phase", ph1 == (ph0 + 1) % n, f"{ph0}->{ph1}")
+-            pg.click("#prevBtn"); pg.wait_for_timeout(1500)
++            pg.click("#prevBtn"); ambiente.settle(pg)
+             ph2 = ev("(() => { const s = window.__sheet; return s.api.phaseOf(s.state.phi[s.state.focus]); })()")
+             check("prev phase goes back", ph2 == ph0, f"{ph1}->{ph2}")
+ 
+             if pg.locator("#phaseList li").count():
+-                pg.locator("#phaseList li").last.click(); pg.wait_for_timeout(1500)
++                pg.locator("#phaseList li").last.click(); ambiente.settle(pg)
+                 ph = ev("(() => { const s = window.__sheet; return s.api.phaseOf(s.state.phi[s.state.focus]); })()")
+                 check("phase list jump", ph == n - 1, f"-> {ph}")
+ 
+@@ -64,7 +66,8 @@
+             check("play", ev(f"{S}.playing") is True)
+ 
+             ev("(() => { const d = document.getElementById('drive'); d.value = 90; d.dispatchEvent(new Event('input')); })()")
+-            r0 = ev(f"{S}.rate"); pg.wait_for_timeout(1500)
++            r0 = ev(f"{S}.rate")
++            ambiente.wait_until(pg, f"{S}.rate > {r0} + 1e-6", 15000)
+             check("input raises rate", ev(f"{S}.rate") > r0 + 1e-6, f"{r0:.1f}->{ev(f'{S}.rate'):.1f}")
+ 
+             sp = pg.locator("#slowSeg button")

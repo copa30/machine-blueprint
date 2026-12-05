@@ -7,7 +7,8 @@ Conteúdo desta pasta:
 - `crusher.js`: o mecanismo (`js/mechanisms/crusher.js` no projeto).
 - `index.html`: página com `data-mechanism="crusher"` e `data-layout="sheet"`.
 - `clips/crusher_sheet.py` e `clips/crusher_portrait.py`: planos de gravação do horizontal e do vertical (`tools/clips/` no projeto).
-- `inkworks-ajustes.patch`: três ajustes ao kit (`css/sheet.css`, `js/sheet.js` e `tools/record.py`): textos da folha em português e as opções `--viewport`, `--dpr`, `--out-size` e `--browser` do `record.py`.
+- `inkworks-ajustes.patch`: três ajustes ao kit (`css/sheet.css`, `js/sheet.js` e `tools/record.py`): textos da folha em português e as opções `--viewport`, `--dpr`, `--out-size` e `--browser` do `record.py` (o `record.py` do inkworks 1.1.0 original não tem essas opções).
+- `inkworks-ambiente.patch` (novo na v3): ajustes para ambientes isolados em `tools/smoke.py`, `tools/shoot.py` e `tools/record.py`, mais o arquivo novo `tools/ambiente.py`: `INKWORKS_CHROMIUM` como `executable_path`, URLs `file://`, só o erro da fonte do Google ignorado quando offline e, no smoke, espera do fim da transição em vez de 1500 ms fixos. Aplique **depois** do `inkworks-ajustes.patch` (os dois mexem no `record.py`).
 - `MECANISMO.md`: variável motora, fórmula do movimento, ângulos das fases, curso de 90 mm, chamadas de `part`, `ghost` e `stream` e os comandos de gravação.
 
 ## Como reproduzir (feito e conferido: o smoke passou nos dois layouts e três tamanhos)
@@ -18,6 +19,7 @@ Na pasta do inkworks instalado (a que contém `scripts/new_project.py`) e com `S
 python3 scripts/new_project.py ../britador --name britador --from starter --layout sheet
 cd ../britador
 patch -p1 < "$SKILL_DIR/britador/inkworks-ajustes.patch"
+patch -p1 < "$SKILL_DIR/britador/inkworks-ambiente.patch"      # opcional fora de sandbox; obrigatório em ambiente isolado
 cp "$SKILL_DIR/britador/crusher.js" js/mechanisms/crusher.js
 cp "$SKILL_DIR/britador/index.html" index.html
 cp "$SKILL_DIR/britador/clips/"*.py tools/clips/
@@ -26,7 +28,19 @@ python3 serve.py 8741 &
 python3 tools/smoke.py --url http://127.0.0.1:8741/            # webkit; com --browser chromium se faltar biblioteca
 ```
 
-O `patch` só aplica limpo sobre o inkworks 1.1.0 do commit acima. Em outra versão, rejeitará trechos: use o patch como guia e ajuste à mão.
+Ambiente isolado (sem rede, navegador fornecido pelo ambiente, sem acesso a 127.0.0.1): não precisa de servidor.
+
+```bash
+export INKWORKS_CHROMIUM=/caminho/do/chromium          # nunca baixe um navegador por fora do que o ambiente permite
+python3 tools/smoke.py --url "file://$PWD/index.html"     # com INKWORKS_CHROMIUM definida, o navegador é o chromium
+python3 tools/shoot.py out.png --url "file://$PWD/index.html" --w 1440 --h 900
+# plano de clipe: valide antes com --frames-every 30 (a gravação por software pode levar ~30 min)
+python3 tools/record.py /tmp/check --plan tools/clips/crusher_sheet.py --url "file://$PWD/index.html" --frames-every 30 --max-seconds 6
+```
+
+Não passe a flag `--hatch-validate-webgl-allowed-domains` ao Chromium do Muse: ele sai com erro 13. Flags extras, se precisar, vão em `INKWORKS_CHROMIUM_ARGS`.
+
+Os `patch` só aplicam limpos sobre o inkworks 1.1.0 do commit acima, nesta ordem (ajustes, depois ambiente). Em outra versão, rejeitarão trechos: use os patches como guia e ajuste à mão.
 
 Gravação (comandos exatos usados, da raiz do projeto, com o servidor no ar):
 
